@@ -4,7 +4,16 @@
 import {assessProfileContent} from '../shared/profile-intelligence.mjs';
 const str=v=>String(v??'').trim();
 const num=v=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
-const bareId=v=>str(v).replace(/^-100/, '').replace(/^-/,'');
+// mtcute marks channel peers by subtraction, regardless of the bare ID length.
+const channelBase=-1_000_000_000_000;
+function bareId(value){
+ const raw=str(value);
+ if(!/^-?\d+$/.test(raw))return '';
+ const n=Number(raw);
+ if(!Number.isSafeInteger(n))return '';
+ const id=n<=channelBase?channelBase-n:Math.abs(n);
+ return id>0&&Number.isSafeInteger(channelBase-id)?String(id):'';
+}
 const dateMs=v=>v instanceof Date?v.getTime():typeof v==='number'?(v>1e12?v:v*1000):Date.parse(str(v));
 export function sanitizeTelegramSources(sources){
  const out=[],used=new Set();
@@ -65,7 +74,7 @@ export async function discoverTelegram({client,profile,sources,limitPerSource=80
  const limit=Math.max(1,Math.min(200,Math.trunc(Number(limitPerSource)||80)));
  for(let index=0;index<selected.length;index++){
   if(signal?.aborted)throw new DOMException('Search cancelled','AbortError');
-  const source=selected[index],reference=source.type==='private'?'-100'+source.id:'@'+source.username;
+  const source=selected[index],reference=source.type==='private'?channelBase-Number(source.id):'@'+source.username;
   try{
    const chat=await client.getChat(reference);
    for await(const message of client.iterHistory(chat.id,{limit})){

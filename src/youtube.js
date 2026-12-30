@@ -11,7 +11,7 @@ export function rankMobileVideo(meta,profile,config,now=Date.now()){
  const age=ageHours(meta.publishedAt,now),duration=meta.durationSeconds;
  const maxAge=Number(profile.platforms?.youtube?.limits?.max_age_hours||24),maxDuration=Number(profile.platforms?.youtube?.limits?.max_duration_seconds||90);
  const eligible=Number.isFinite(age)&&age<=maxAge&&Number.isFinite(duration)&&duration<=maxDuration&&Boolean(assessed.accept);
- const views=Number.isFinite(Number(meta.views))?Number(meta.views):null;
+ const views=meta.views!=null&&String(meta.views).trim()!==''&&Number.isFinite(Number(meta.views))?Number(meta.views):null;
  const velocity=views!=null&&age>0?views/age:null;
  const popularity=classifyYouTubePopularity({views,velocityPerHour:velocity,relevance:assessed.relevance,eligibility:eligible,config:normalizeYouTubeRankingConfig(config)});
  // Browser search does not replicate full desktop visual-evidence assessment.
