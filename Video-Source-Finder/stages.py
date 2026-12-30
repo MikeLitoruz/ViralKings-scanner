@@ -174,7 +174,7 @@ def main():
             cmd.add_argument('--only-x', action='store_true')
             cmd.add_argument('--keep', action='store_true')
     args = parser.parse_args()
-    if getattr(args, 'seconds', 1) <= 0:
+    if getattr(args, 'seconds', None) is not None and args.seconds <= 0:
         parser.error('Positive search time required')
     tools = Path(__file__).resolve().parent / 'bin'
     if all((tools / (tool + '.exe')).is_file() for tool in ('ffmpeg','ffprobe')):

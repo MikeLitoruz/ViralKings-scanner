@@ -14,3 +14,7 @@ Video Source Finder 3.3.0 can run independently. For a selected X or Telegram vi
 - If the scanner cannot find Finder, check Diagnostics and the configured Finder folder. If a candidate appears without a saved file, check the selection outcome and destination before repeating an external search.
 
 Reviewed against the local callers on 30 December 2026. No new search, media processing or delivery was performed. Earlier test observations below retain their original scope.
+
+## Release notes | 2026-12-30
+
+The standalone Qwen stage now accepts an omitted `--seconds` option and waits for completion. Explicit time limits must be positive. Lens retains its 300-second default. No search was run during this update.
