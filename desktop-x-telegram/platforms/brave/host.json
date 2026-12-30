@@ -1,9 +1,0 @@
-{
-  "name": "nl.videokings.scanner",
-  "description": "Viral Scanner reading list queue",
-  "path": "host.cmd",
-  "type": "stdio",
-  "allowed_origins": [
-    "chrome-extension://cggocdhennfebhcgnlbcggchfhpdimmm/"
-  ]
-}
