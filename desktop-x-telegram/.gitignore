@@ -9,6 +9,7 @@
 !/brave-extension/bridge.js
 !/brave-extension/manifest.json
 !/brave-extension/timeline.js
+!/core/open-folder.mjs
 !/core/provenance.py
 !/core/published.py
 !/core/scoring.mjs

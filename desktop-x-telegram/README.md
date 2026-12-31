@@ -6,6 +6,11 @@ The public copy starts with an empty short-caption account set in resources/ui/t
 
 This is the combined Windows desktop for Telegram and X. Keep changes in this directory. The two sibling installations are separate products. The common executable name alone cannot identify the correct one.
 
+## Desktop interface update | 31 December 2026
+
+The desktop interface updates navigation, table and grid controls, notices and shared styles. Existing mobile files and local source lists are outside this update.
+
+
 ## Original Published (0.10.0)
 
 Choose Original Published and enter a public HTTPS post or drop one MP4 up to 1 GiB. With both, the file is the reference. The submitted URL must match to contribute a date. Only Start search launches the sibling Finder Python runtime and an isolated temporary Brave profile. Stop cancels this job. Leave the app open until it finishes. Clear resets the session view. No receiver, export, Qwen or personal profile is involved.

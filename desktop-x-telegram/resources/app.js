@@ -19,6 +19,7 @@ function scanMessage(message,finished=false){
 $('dismiss-notice').onclick=()=>notice('');
 $('dismiss-scan').onclick=()=>{hideProgress=true;scanMessage('');};
 function show(view){
+  document.querySelector('.help-panel:popover-open')?.hidePopover();
   notice('');
   for(const item of document.querySelectorAll('.view'))item.classList.toggle('active',item.id==='view-'+view);
   for(const el of document.querySelectorAll('[data-view]')){
@@ -41,7 +42,7 @@ function show(view){
 // A fast process can emit output before spawnProcess returns its id.
 async function processRequest(kind,payload,onMessage,onStart){
   const telegramWorker=kind==='scanner';
-  const command=kind==='published'?'"../Video-Source-Finder/.venv/Scripts/python.exe" -IBu "./core/published.py"':telegramWorker?'node "./platforms/telegram/worker.mjs"':'node "./core/sources.mjs"';
+  const command=kind==='folder'?'node "./core/open-folder.mjs"':kind==='published'?'"../Video-Source-Finder/.venv/Scripts/python.exe" -IBu "./core/published.py"':telegramWorker?'node "./platforms/telegram/worker.mjs"':'node "./core/sources.mjs"';
   let id,buffer='',finish,broken=false;
   const early=[];
   const exited=new Promise(resolve=>{finish=resolve;});
@@ -182,6 +183,9 @@ const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const stamp=d=>new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 const set=(id,text)=>{$(id).textContent=text;};
 function controls(){
+  const reading=active==='current'||(active==='settings'&&!model);
+  $('reading').hidden=!reading;
+  $('results').setAttribute('aria-busy',String(reading));
   const count=model?.telegram.length||0;
   const listening=telegramInUse();
   const x=model?.x.length||0;
@@ -222,8 +226,92 @@ function node(tag,text,cls){
   if(cls)el.className=cls;
   return el;
 }
+// Help is local and never invokes the action it describes.
+const explanations={
+  results:['Reading results','Dashboard shows fresh videos from the latest scan. Current also includes earlier results kept after incomplete or skipped sources. Archive shows fresh results from the selected run.','Views/h measures growth between readings. An asterisk marks an estimate from average views since publication. Score ranks hourly reach across the scan before filtering. X views belong to the post.','Right-click for actions or double-click a row for details. With a row focused, use the arrows to move, Space to select, Enter for details and Shift + F10 for actions.'],
+  filters:['Filter saved results','Search checks captions, translations and source names. Any selected topic or keyword can match. Clear topics leaves search, feedback and visibility filters in place.','Hide duplicate X videos groups matching media. Studio and interview filtering uses local thumbnail labels. Missing or uncertain labels stay visible.'],
+  scan:['Choose scan sources','Choose Telegram, X or both here. The platform buttons on the left only filter saved results. X always checks 24 hours. Telegram can check 24 or 48 hours.','Save pending settings first. Stop Telegram intake and + VK before a Telegram scan. A scan can also translate public captions if you enabled that in Settings.'],
+  telegram:['Telegram intake','Publish sends the original to the inbox. Reverse first looks for a better copy using Video Source Finder, Google Lens and Qwen. If the search fails, the original may still be staged.','Start Local inbox separately for delivery. If it is already running, a staged file can move immediately. Stop Telegram intake before using + VK or scanning Telegram.'],
+  inbox:['Local inbox','Keep the original Viral Scanner Telegram desktop closed. Use a dedicated folder. The receiver can process videos that were already there when you started it.','The job number selects the VideOps destination. Check the numbered folders below before starting. Stop the receiver before changing paths.'],
+  mobile:['Collect X links from iPhone','Create a private broadcast channel you own and post +VK START. Copy that message link here. Never paste a bot token. Use the same marker for the + VK shortcut in Scriptable.','Only later commands are read. Keep X queue delivery stopped to collect without sending. If delivery is already running, new items can publish immediately.'],
+  delivery:['Deliver the shared X queue','Brave and + VK feed one queue. Starting delivery processes existing and new items through route 3. Check the folder before confirming.','Removing a reading list entry does not cancel queued work. Stop waits for the current operation to finish.'],
+  reverse:['Direct reverse search','Choose a clip from saved results. Video Source Finder downloads that clip and sends frames to Google Lens and the video to Qwen after confirmation.','Only a verified better match is saved. A shared VideOps folder can trigger further processing. Telegram Reverse uses the inbox and its numbered route instead.'],
+  folders:['Folder roles','Local inbox receives staged jobs. Received holds processed local files. X and Telegram are local download folders. Reverse is the destination for direct searches.','Routes 1, 2 and 3 feed VideOps. Extra destinations are manual export folders. Changing a path does not move earlier files. Save new paths before opening them here.'],
+  destination:['Default destination','This sets the initial choice in the download dialog. Check the path before confirming. VideOps folders can trigger publication. The selected-video queue downloads to local folders.'],
+  columns:['Table layout','Click a heading to sort. Click again to reverse the order. Drag a metric heading to move it or drag its left edge to resize it.','With a heading focused, use Alt + Left or Right to move it or Shift + Left or Right to resize. Save changes in Settings to keep the layout.'],
+  keywords:['Local keywords','Enter one phrase per line. Save keywords, then select them under Filters. Original and English text are both checked. No new scan or translation is needed.'],
+  translation:['Translate captions','Translate current results requests English text for eligible public captions now. The checkbox applies to future scans. Cached translations appear alongside the original text.'],
+  review:['Thumbnail review','The local model checks previews that still need a label. It does not delete videos. Turn off Hide studio & interviews under Filters to see excluded results.'],
+  sources:['Choose sources','Expand Telegram or X below. Filter accounts searches the list. Add or remove names, then save changes. Removing a source changes future scans.','Choose channels requests your Telegram memberships. Stop Telegram intake and + VK first.'],
+  health:['Local checks','Check again reads local files and settings. A session on disk does not guarantee access. A receiver shown here was started in this app.'],
+  metrics:['Result counts','Counts refer to the loaded snapshot before filtering and grouping. Multiple attachments can share one post. Retained videos are earlier results preserved after a skipped or incomplete source.'],
+  coverage:['Channel coverage','Compare messages read and videos found per source. A source may complete with zero videos. An incomplete source can have partial results.'],
+  jobs:['Intake history','Counts come from recorded intake jobs. Delivery means the file reached its destination. Check the publishing service separately for public availability.'],
+  published:['Original Published','Supply a public URL, an MP4 up to 1 GB, or both. The MP4 takes priority. Start search sends selected frames to Google Lens. Google Search may receive titles and optional context.','The earliest dated match is a lead. It cannot prove who recorded the original. This search does not export a file or send one to VideOps.'],
+  authenticity:['AI and authenticity','Review possible AI use, staging and misleading context before comparing dates. Add a claimed event, place or date to narrow the research. Treat findings as leads, not proof.'],
+  actions:['Video actions','Download MP4 starts a local download immediately. Save as lets you edit the filename and destination. Send to VideOps opens a delivery confirmation.','Translation sends a public caption to Google Translate. Relevance marks are saved locally for this attachment and appear under Filters.']
+};
+function installHelp(){
+  for(const button of document.querySelectorAll('button[data-help]')){
+    const [title,...lines]=explanations[button.dataset.help];
+    const panel=node('div',null,'help-panel');
+    panel.popover='auto';
+    panel.id='help-'+button.dataset.help;
+    panel.append(node('strong',title));
+    for(const line of lines){
+      const paragraph=node('p');
+      for(const [index,part] of line.split(/(Video Source Finder|Viral Scanner Telegram|Google Lens|Google Translate|Save changes|Local inbox|Telegram intake|Views\/h|Score|Download MP4|route 3|VideOps)/g).entries()){
+        paragraph.append(index%2?node('strong',part):part);
+      }
+      panel.append(paragraph);
+    }
+    (button.closest('dialog')||document.body).append(panel);
+    button.type='button';
+    button.innerHTML=uiIcon('about');
+    button.setAttribute('aria-label','Help · '+title);
+    button.popoverTargetElement=panel;
+    button.closest('details,dialog')?.addEventListener(button.closest('details')?'toggle':'close',()=>{
+      if(panel.matches(':popover-open'))panel.hidePopover();
+    });
+    panel.ontoggle=()=>{
+      if(!panel.matches(':popover-open'))return;
+      const rect=button.getBoundingClientRect();
+      const left=Math.max(12,Math.min(rect.left-12,innerWidth-panel.offsetWidth-12));
+      const below=rect.bottom+8;
+      const top=below+panel.offsetHeight<=innerHeight-12?below:Math.max(12,rect.top-panel.offsetHeight-8);
+      Object.assign(panel.style,{left:left+'px',top:top+'px'});
+    };
+  }
+  function dismissHelp(event){
+    const panel=document.querySelector('.help-panel:popover-open');
+    if(panel&&!panel.contains(event.target))panel.hidePopover();
+  }
+  document.addEventListener('scroll',dismissHelp,true);
+  window.addEventListener('resize',dismissHelp);
+}
+installHelp();
+
+function folderLink(key,path){
+  if(!path)return document.createTextNode('Folder unavailable');
+  if(path!==info.paths?.[key]&&path!==info.defaults?.[key])return document.createTextNode(path+' · Save to enable opening');
+  const button=node('button',path,'folder-link');
+  button.type='button';
+  button.title='Open in File Explorer';
+  button.onclick=async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    button.parentElement.querySelector('.folder-problem')?.remove();
+    try{
+      await processRequest('folder',{key,expected:path},()=>{});
+    }catch{
+      const problem=node('span','Could not open this folder. Check the path in Manage folders.','folder-problem');
+      problem.setAttribute('role','alert');button.after(problem);
+    }finally{button.disabled=false;}
+  };
+  return button;
+}
 function facts(id,pairs){
-  $(id).replaceChildren(...pairs.flatMap(([label,value])=>[node('dt',label),node('dd',value??'Unknown')]));
+  $(id).replaceChildren(...pairs.flatMap(([label,value])=>[node('dt',label),value instanceof Node?value:node('dd',value??'Unknown')]));
 }
 function diagnostics(){
   set('auth-status',info.session?'Existing Telegram session found. Authorization is checked when you scan.':'Connect in Viral Scanner Telegram, then refresh here.');
@@ -236,7 +324,8 @@ function diagnostics(){
     ['Receivers started here',[...receivers.keys()].join(', ')||'None'],['Node.js',info.node]]);
   const reviewed=rows.filter(r=>r.VisualLabel&&r.VisualLabel!=='unknown').length;
   set('review-count',reviewed+' of '+rows.length+' thumbnails reviewed · '+rows.filter(r=>r.HiddenByReview).length+' hidden by default');
-  set('reverse-config',info.finder&&info.reverse?'Video Source Finder and Reverse group configured.':'Check the Finder folder and Reverse group in Viral Scanner Telegram.');
+  set('reverse-config',info.finder?'':'Check the Video Source Finder folder in Viral Scanner Telegram.');
+  set('group-config',info.reverse?'':'Check the Reverse group in Viral Scanner Telegram.');
   const reports=summary.reports||[];
   const valid=rows.filter(r=>r.PlatformScore!=null);
   const withImage=rows.filter(r=>r.ThumbnailUrl).length;
@@ -256,13 +345,22 @@ function diagnostics(){
   for(const [a,b] of coverage)list.append(node('dt',a),node('dd',b));
   $('coverage').replaceChildren(coverage.length?list:node('p','No channel data yet.'));
   facts('jobs',Object.keys(info.jobs||{}).length?Object.entries(info.jobs):[['Recorded jobs','None found']]);
-  set('direct-path',(info.reverseRoute?'VideOps '+info.reverseRoute+' · Better matches are delivered to ':'Better matches are saved in ')+(info.paths?.reverse||'an unavailable folder'));
+  $('direct-path').replaceChildren(info.reverseRoute?'VideOps route '+info.reverseRoute+' · May trigger delivery · ':'Save better matches to ',folderLink('reverse',info.paths?.reverse));
   const destinations=$('default-output');
   destinations.replaceChildren(new Option('Local download','local'));
   for(const item of info.routes||[])destinations.add(new Option(item.name,item.code));
   destinations.value=model?.destination||'local';
-  facts('routes',[...['inbox','received','reverse','x','telegram'].map(k=>[locationNames[k],info.paths?.[k]]),...(info.routes||[]).map(r=>[r.code+' · '+r.name,(r.ready?'Available':'Unavailable')+' · '+r.folder])]);
-  set('inbox-path',info.inbox||'Check the inbox configuration in Viral Scanner Telegram.');
+  const pathEntry=(key,path,status='')=>{
+    const value=node('dd');
+    value.append(status,folderLink(key,path));
+    return value;
+  };
+  facts('routes',[
+    ...['inbox','received','reverse','x','telegram'].map(k=>[locationNames[k],pathEntry(k,info.paths?.[k])]),
+    ...(info.routes||[]).map(r=>[r.code+' · '+r.name,pathEntry(r.code,r.folder,r.ready?'Available · ':'Unavailable · ')])
+  ]);
+  $('inbox-path').replaceChildren(folderLink('inbox',info.inbox));
+  $('queue-path').replaceChildren(folderLink('3',info.paths?.['3']));
 }
 function video(row){
   const tr=node('tr'),card=node('div',null,'video');
@@ -283,8 +381,8 @@ function video(row){
   photo.append(pick);
   const copy=node('div',null,'caption');
   const link=original(row);
-  const title=node(link?'a':'strong',row.Title,'title');
-  title.dir='auto';title.title=row.Title;
+  const title=node(link?'a':'strong',row.Title||'Untitled video','title');
+  title.dir='auto';title.title=title.textContent;
   if(link){title.href=row.URL;title.target='_blank';title.rel='noopener noreferrer';}
   copy.append(title);
   if(row.English){
@@ -293,6 +391,7 @@ function video(row){
   }
   const source=node('small',row.ChannelName.replace(/^X · /,''));
   const platform=node('b','',row.Platform==='X'?'network-x':'network-tg');
+  source.title=row.Platform+' · '+source.textContent;
   platform.title=row.Platform;
   platform.setAttribute('aria-label',row.Platform);
   if(row.Platform==='Telegram')platform.innerHTML=uiIcon('send');
@@ -303,6 +402,7 @@ function video(row){
   copy.append(source);card.append(photo,copy);
   const date=new Date(row.PublishedAt);
   const posted=tr.insertCell();
+  posted.title=date.toLocaleString('en-GB');
   posted.textContent=date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   posted.append(node('small',date.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})));
   tr.insertCell().textContent=row.Views==null?'—':fmt.format(row.Views);
@@ -318,6 +418,10 @@ function video(row){
   save.setAttribute('aria-label','Download video from '+row.ChannelName);
   save.onclick=()=>choose(row);tr.insertCell().append(save);
   const cells=[...tr.cells];
+  cells.forEach((cell,i)=>{
+    cell.dataset.col=heads[i].dataset.col;
+    if(i>=2&&i<=4)cell.dataset.label=sortNames[i];
+  });
   for(const i of model.order)cells[5].before(cells[i]);
   tr.dataset.key=row.PhysicalVideoKey;
   bindVideo(tr,row);
@@ -345,6 +449,7 @@ function render(){
     !current&&summary.allFailed?'No sources completed. Previous results are in Current and Archive.':
     !current&&!rows.some(r=>!r.MetricsStale)?'No videos in this scan.':rows.length?'No videos match your filters.':'No videos available yet.');
   $('empty').hidden=!!visible.length;
+  $('grid-selection').hidden=!table.classList.contains('grid')||!visible.length;
   $('rows').closest('.table-card').hidden=!visible.length;
   const keys=new Set(visible.map(r=>r.PhysicalVideoKey));
   for(const id of selectedKeys)if(!keys.has(id))selectedKeys.delete(id);
@@ -372,8 +477,11 @@ function choose(row,custom=false,delivery=false){
   if(!delivery&&[...menu.options].some(o=>o.value===model.destination&&!o.disabled))menu.value=model.destination;
   if(delivery){menu.selectedIndex=[...menu.options].findIndex(o=>!o.disabled);}
   if(delivery&&!menu.value)return notice('No VideOps folder is available.');
-  menu.onchange=()=>set('destination-note',menu.value==='local'?'Save to '+(info.paths?.[row.Platform.toLowerCase()]||'the local folder'):
-    'Delivery may start processing in '+info.routes.find(r=>r.code===menu.value).folder);
+  menu.onchange=()=>{
+    const local=menu.value==='local';
+    const key=local?row.Platform.toLowerCase():menu.value;
+    $('destination-note').replaceChildren(node('strong',local?'Save to ':'Delivery may start processing in '),folderLink(key,info.paths?.[key]));
+  };
   menu.onchange();$('save-video').showModal();
 }
 $('save-video').onclose=()=>{
@@ -517,7 +625,7 @@ async function receiver(kind){
     set(label,lastMobile?lastMobile.replace('Listening','Stopped'):'Stopped');
   }catch{set(label,failure||'Could not run intake. Check the original receiver and shared settings.');}
   finally{
-    receivers.delete(kind);button.disabled=false;button.textContent=mobile?'Start + VK':kind==='local'?'Start inbox':'Start intake';controls();check();
+    receivers.delete(kind);button.disabled=false;button.textContent=mobile?'Start + VK':kind==='local'?'Start inbox':kind==='brave'?'Start delivery':'Start intake';controls();check();
   }
 }
 for(const button of document.querySelectorAll('[data-scan]'))button.onclick=()=>{
@@ -549,11 +657,16 @@ $('duplicates').onchange=render;
 document.addEventListener('click',e=>{
   for(const id of ['topics','scope','issues'])if(!$(id).contains(e.target))$(id).open=false;
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['topics','scope','issues'])$(id).open=false;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open],.help-panel:popover-open')){
+  for(const id of ['topics','scope','issues'])if($(id).open){
+    $(id).open=false;$(id).querySelector('summary').focus();
+  }
+}});
 $('save-settings').onclick=()=>load('save');
 $('feedback').onchange=$('sort').onchange=$('filter').onchange=render;
 $('layout').onclick=()=>{
   const grid=table.classList.toggle('grid');
+  $('grid-selection').hidden=!grid||!page.length;
   $('layout').setAttribute('aria-pressed',String(grid));
   $('layout').title=grid?'Switch to list':'Switch to grid';
   $('layout').setAttribute('aria-label',$('layout').title);
@@ -579,8 +692,8 @@ function detail(row){
   facts('detail-fields',[
     ['Platform',row.Platform],['Channel',row.ChannelName],['Published',new Date(row.PublishedAt).toLocaleString('en-GB')],
     ['Duration',row.DurationSeconds==null?'Unknown':Math.round(row.DurationSeconds)+' s'],
-    [row.Platform==='X'?'Post views':'Views',row.Views],['Views per hour',row.Rate==null?'Unavailable':fmt.format(row.Rate)],
-    ['Popularity',row.Popularity==null?'Unavailable':row.Popularity+' / 100'],
+    [row.Platform==='X'?'Post views':'Views',row.Views==null?'Unavailable':fmt.format(row.Views)],['Views per hour',row.Rate==null?'Unavailable':fmt.format(row.Rate)],
+    ['Score',row.Popularity==null?'Unavailable':row.Popularity+' / 100'],
     ['Rate basis',row.Rate==null?'Unavailable':row.Estimated?'Average since publication':'Growth between scans'],
     ['Scan sample',row.PopularitySample],
     ['Channel score',row.PlatformScore==null?'Unknown':row.PlatformScore+(row.ScoreProvisional?' · provisional':'')],
@@ -598,7 +711,7 @@ function original(row){
 function askReverse(row){
   if(active||telegramInUse()||receivers.has('brave'))return notice('Stop Telegram, + VK and X queue intake and wait for active tasks to finish.');
   if(!info.finder)return notice('Video Source Finder is unavailable. Check Diagnostics.');
-  set('reverse-folder',(info.reverseRoute?'VideOps '+info.reverseRoute+' · ':'Output folder · ')+(info.paths?.reverse||'Unavailable'));
+  $('reverse-folder').replaceChildren(info.reverseRoute?'VideOps '+info.reverseRoute+' · ':'Output folder · ',folderLink('reverse',info.paths?.reverse));
   set('reverse-title',row.English||row.Title);
   const dialog=$('reverse-confirm');
   dialog.returnValue='';
@@ -613,7 +726,11 @@ function openActions(row,tr,x,y){
   const add=(icon,label,fn)=>{
     const button=node('button');
     button.type='button';button.setAttribute('role','menuitem');
+    if(icon==='download'||icon==='search'||icon==='check')button.dataset.group='start';
     button.innerHTML=uiIcon(icon);button.append(label);
+    if(icon==='download'||label==='Translate to English'){
+      button.append(node('span',icon==='download'?'Starts now':'Google Translate','menu-hint'));
+    }
     button.onclick=()=>{closeActions(true);fn();};
     actions.append(button);
   };
@@ -642,18 +759,33 @@ function openActions(row,tr,x,y){
 }
 function bindVideo(tr,row){
   tr.tabIndex=0;
+  tr.setAttribute('aria-keyshortcuts','Space Enter Shift+F10');
   tr.oncontextmenu=e=>{e.preventDefault();openActions(row,tr,e.clientX,e.clientY);};
   tr.onkeydown=e=>{
     if(e.target!==tr)return;
-    if(e.key==='Enter')detail(row);
+    if(e.key==='Enter'){e.preventDefault();detail(row);}
+    if(e.key===' '){e.preventDefault();if(!e.repeat)tr.querySelector('.pick-video').click();}
+    if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key)){
+      const grid=table.classList.contains('grid');
+      const horizontal=e.key==='ArrowRight'||e.key==='ArrowLeft';
+      if(!grid&&horizontal)return;
+      e.preventDefault();
+      const columns=grid&&!horizontal?getComputedStyle(tr.parentElement).gridTemplateColumns.split(' ').length:1;
+      const index=tr.sectionRowIndex+(['ArrowDown','ArrowRight'].includes(e.key)?columns:-columns);
+      if(index>=cursor&&cursor<page.length)more();
+      $('rows').rows[index]?.focus();
+    }
     if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){
       e.preventDefault();const box=tr.getBoundingClientRect();openActions(row,tr,box.left+60,box.top+18);
     }
   };
-  tr.ondblclick=e=>{if(!e.target.closest('button,a'))detail(row);};
+  tr.ondblclick=e=>{if(!e.target.closest('button,a,input'))detail(row);};
 }
 actions.onkeydown=e=>{
   if(e.key==='Escape'||e.key==='Tab'){closeActions(true);return;}
+  if(e.key==='Home'||e.key==='End'){
+    e.preventDefault();(e.key==='Home'?actions.firstElementChild:actions.lastElementChild).focus();return;
+  }
   if(!['ArrowDown','ArrowUp'].includes(e.key))return;
   e.preventDefault();
   const next=e.key==='ArrowDown'?e.target.nextElementSibling||actions.firstElementChild:e.target.previousElementSibling||actions.lastElementChild;
@@ -666,6 +798,7 @@ function showReverse(result){
   const summary=result.status.replaceAll('_',' ').toLowerCase()+' · '+(result.hits||0)+' hits · '+(result.verified||0)+' verified';
   set('reverse-state',summary);set('reverse-status',summary);
   set('reverse-output',result.output?'Saved locally: '+result.output:'No new file was saved.');
+  if(result.output&&info.paths?.reverse)$('reverse-output').append(node('br'),'Output folder · ',folderLink('reverse',info.paths.reverse));
   const list=$('matches');list.replaceChildren();
   for(const item of result.items||[]){
     const li=node('li',item.reason||'Checked');
@@ -775,6 +908,10 @@ const contentKeys=['Title','PublishedAt','Views','Rate','Popularity','ChannelNam
 const sortNames=['Video','Published','Views','Views/h','Score','Channel','Duration'];
 const alphabet=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const heads=[...$('rows').closest('table').tHead.rows[0].cells];
+heads.forEach((th,i)=>{
+  th.scope='col';
+  th.dataset.col=i===5?'Download':contentKeys[i];
+});
 const selectedKeys=new Set();
 let dragIndex,queued=false,waitingForScan=false;
 function setOrder(key,ascending){
@@ -793,6 +930,7 @@ function preferences(){
   document.body.dataset.colour=model.theme;
   document.body.classList.toggle('compact-rows',model.dense);
   $('theme').value=model.theme;$('dense').checked=model.dense;
+  table.style.setProperty('--table-min',(420+model.order.reduce((sum,i)=>sum+(model.widths[i-1]||108),0))+'px');
   for(const i of model.order){
     heads[i].style.width=model.widths[i-1]?model.widths[i-1]+'px':'';
     heads[5].before(heads[i]);
@@ -819,23 +957,42 @@ contentKeys.forEach((key,i)=>{
   button.onclick=()=>setOrder(key,$('sort').value.slice(0,-1)===key?$('sort').value.endsWith('-'):text);
   th.onclick=e=>{if(e.target===th)button.click();};
   if(i===0)return;
+  button.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight');
+  button.title='Sort · Drag to move · Alt + Left/Right moves · Shift + Left/Right resizes';
+  button.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key)||(!e.altKey&&!e.shiftKey))return;
+    e.preventDefault();
+    const step=e.key==='ArrowLeft'?-1:1;
+    if(e.shiftKey){
+      model.widths=heads.slice(1,5).map(h=>h.offsetWidth);
+      model.widths[i-1]=Math.min(280,Math.max(85,th.offsetWidth+step*8));
+    }else{
+      const at=model.order.indexOf(i);
+      if(at+step<0||at+step>=model.order.length)return;
+      model.order.splice(at,1);model.order.splice(at+step,0,i);
+    }
+    changedLayout();render();button.focus();
+  };
   button.draggable=true;
   button.ondragstart=e=>{dragIndex=i;e.dataTransfer.setData('text/plain',key);};
-  button.ondragend=()=>{dragIndex=null;};
-  th.ondragover=e=>{if(dragIndex)e.preventDefault();};
+  button.ondragend=()=>{dragIndex=null;document.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));};
+  th.ondragover=e=>{if(dragIndex){e.preventDefault();th.classList.add('drop-target');}};
+  th.ondragleave=e=>{if(!th.contains(e.relatedTarget))th.classList.remove('drop-target');};
   th.ondrop=e=>{
-    e.preventDefault();if(!dragIndex)return;
+    th.classList.remove('drop-target');e.preventDefault();if(!dragIndex)return;
     const order=model.order,at=order.indexOf(i);
     order.splice(order.indexOf(dragIndex),1);order.splice(at,0,dragIndex);dragIndex=null;
     changedLayout();render();
   };
   const grip=node('span',null,'col-grip');th.append(grip);
   grip.onpointerdown=e=>{
+    if(e.button!==0)return;
     e.preventDefault();grip.setPointerCapture(e.pointerId);
     const start=e.clientX,width=th.offsetWidth;
     grip.onpointermove=event=>{th.style.width=Math.max(85,Math.min(280,width+start-event.clientX))+'px';};
     grip.onlostpointercapture=()=>{
       grip.onpointermove=null;
+      if(th.offsetWidth===width)return;
       model.widths=heads.slice(1,5).map(h=>h.offsetWidth);changedLayout();
     };
   };
@@ -847,13 +1004,15 @@ function updateQueue(){
   $('queue-save').disabled=!!active||queued||telegramInUse();
   $('queue-clear').disabled=queued;
   set('queue-count',count+' selected');
-  $('select-page').checked=!!page.length&&count===page.length;
-  $('select-page').indeterminate=count>0&&count<page.length;
+  for(const id of ['select-page','select-grid']){
+    $(id).checked=!!page.length&&count===page.length;
+    $(id).indeterminate=count>0&&count<page.length;
+  }
   for(const input of document.querySelectorAll('.pick-video'))input.checked=selectedKeys.has(input.value);
 }
-$('select-page').onchange=()=>{
+$('select-grid').onchange=$('select-page').onchange=e=>{
   selectedKeys.clear();
-  if($('select-page').checked)for(const r of page)selectedKeys.add(r.PhysicalVideoKey);
+  if(e.target.checked)for(const r of page)selectedKeys.add(r.PhysicalVideoKey);
   updateQueue();
 };
 $('queue-clear').onclick=()=>{selectedKeys.clear();updateQueue();};
@@ -899,7 +1058,9 @@ function drawPaths(){
   const list=$('folder-list');list.replaceChildren();
   for(const id of ['inbox','received','reverse','x','telegram','1','2','3',...Object.keys(draft).filter(k=>k.startsWith('extra'))]){
     const row=node('div',null,'split'),copy=node('div');
-    copy.append(node('strong',locationNames[id]||'Extra destination'),node('p',draft[id]||info.defaults?.[id]||'Unavailable'));
+    const pathLine=node('p');
+    pathLine.append(folderLink(id,draft[id]||info.defaults?.[id]));
+    copy.append(node('strong',locationNames[id]||'Extra destination'),pathLine);
     const change=node('button','Change','secondary');change.type='button';change.onclick=()=>pickFolder(id);
     row.append(copy,change);
     if(draft[id]){
@@ -924,6 +1085,11 @@ $('save-paths').onclick=async()=>{
   }finally{$('save-paths').disabled=false;}
 };
 
+for(const dialog of document.querySelectorAll('dialog')){
+  const heading=dialog.querySelector('h2');
+  if(!heading.id)heading.id=dialog.id+'-heading';
+  dialog.setAttribute('aria-labelledby',heading.id);
+}
 show('dashboard');
 Neutralino.init();
 Neutralino.events.on('ready',async()=>{await load('read');await runTask('current');});
