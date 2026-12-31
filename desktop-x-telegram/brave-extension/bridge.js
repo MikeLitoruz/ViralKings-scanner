@@ -10,7 +10,12 @@ async function status(text,badge=''){
   await chrome.action.setTitle({title:'Viral Scanner · '+text});
   await chrome.action.setBadgeText({text:badge});
 }
-async function sync(selected){
+async function sync(selected,bookmark){
+  // Persist the event before querying the reading list. The alarm retries pending IDs.
+  if(bookmark){
+    const {pending=[]}=await chrome.storage.local.get('pending');
+    await chrome.storage.local.set({pending:[...new Set([...pending,bookmark])]});
+  }
   if(!chrome.readingList)throw Error('Reading List API unavailable');
   const storage=chrome.storage.local;
   const {since,seen={},pending=[]}=await storage.get(null);
@@ -46,8 +51,8 @@ async function sync(selected){
   return 'Saved · YouTube + Telegram';
 }
 let tail=Promise.resolve();
-function run(id){
-  tail=tail.then(()=>sync(id)).catch(async()=>{
+function run(id,bookmark){
+  tail=tail.then(()=>sync(id,bookmark)).catch(async()=>{
     await status('Check reading list permissions','!');
     return 'Check Brave reading list access';
   });
@@ -62,6 +67,23 @@ chrome.runtime.onStartup.addListener(start);
 chrome.alarms.onAlarm.addListener(()=>run());
 chrome.action.onClicked.addListener(()=>run());
 chrome.readingList?.onEntryAdded.addListener(()=>run());
+// Only react to additions. Never enumerate the folder on install, restart or sync.
+const bookmarkFolder=''; // Set the local Brave folder ID here before reloading.
+function collectBookmark(node){
+  if(node?.parentId!==bookmarkFolder)return;
+  const id=postId(node.url);
+  if(id)run(undefined,id);
+}
+chrome.bookmarks?.onCreated.addListener((_,node)=>collectBookmark(node));
+chrome.bookmarks?.onMoved.addListener(async(id,move)=>{
+  if(move.parentId!==bookmarkFolder||move.oldParentId===bookmarkFolder)return;
+  try{
+    const [node]=await chrome.bookmarks.get(id);
+    collectBookmark(node);
+  }catch{
+    await status('Check bookmark access or re-add the bookmark','!');
+  }
+});
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.origin!=='https://x.com'||sender.frameId!==0||typeof msg.id!=='string'||! /^(?:[1-9]\d{0,19})$/.test(msg.id))return;
   run(msg.id).then(reply);
