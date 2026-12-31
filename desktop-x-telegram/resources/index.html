@@ -29,36 +29,37 @@
 
   <main class="main">
     <div id="notice" hidden><span id="notice-message" role="status"></span><button type="button" aria-label="Dismiss notification" id="dismiss-notice">&times;</button></div>
+    <div id="reading" role="status" hidden>Loading saved results…</div>
     <section class="view active" id="view-dashboard">
       <progress id="progress" hidden aria-label="Scan progress"></progress>
       <div id="scan-status" hidden><span id="scan-message" role="status"></span><button type="button" aria-label="Dismiss scan status" id="dismiss-scan">&times;</button></div>
       <div id="dashboard-list"></div>
       <footer class="scan-foot"><span class="status-dot" id="side-status-dot"></span><span id="side-status"></span><span id="last-run"></span><button id="refresh-button" aria-label="Refresh saved results" title="Refresh saved results"></button><details id="issues" hidden><summary></summary><ul></ul></details></footer>
     </section>
-    <section class="view" id="view-current"><header class="page-head"><h1>Current</h1></header><div id="current-list"></div></section>
-    <section class="view" id="view-archive"><header class="page-head"><h1>Archive</h1></header><div class="split"><select id="runs" aria-label="Saved scan"></select><span id="archive-note"></span></div><div id="archive-list"></div></section>
+    <section class="view" id="view-current"><div id="current-list"></div></section>
+    <section class="view" id="view-archive"><header class="page-head"><h1>Archive</h1><select id="runs" aria-label="Saved scan"></select><span id="archive-note"></span></header><div id="archive-list"></div></section>
     <section class="view" id="view-diagnostics">
       <header class="page-head"><div><h1>Diagnostics</h1><p id="checked"></p></div><button class="secondary" id="recheck"><span data-ui-icon="refresh"></span>Check again</button></header>
-      <article class="card"><h2>Scanner health</h2><dl id="health"></dl></article>
-      <article class="card"><h2>Latest results</h2><dl id="metrics"></dl></article>
-      <article class="card"><h2>Channel coverage</h2><div id="coverage"></div></article>
-      <article class="card"><h2>Intake history</h2><dl id="jobs"></dl></article>
+      <article class="card"><h2>Scanner health <button data-help="health"></button></h2><dl id="health"></dl></article>
+      <article class="card"><h2>Loaded results <button data-help="metrics"></button></h2><dl id="metrics"></dl></article>
+      <article class="card"><h2>Channel coverage <button data-help="coverage"></button></h2><div id="coverage"></div></article>
+      <article class="card"><h2>Intake history <button data-help="jobs"></button></h2><dl id="jobs"></dl></article>
     </section>
     <section class="view" id="view-published">
-      <header class="page-head"><div><h1>Original Published</h1><p>Find the earliest known publication of matching footage.</p></div></header>
+      <header class="page-head"><div><h1>Original Published <button data-help="published"></button></h1><p>Find the earliest known publication of matching footage.</p></div></header>
       <div class="pub-grid">
         <form class="card" id="pub-form">
           <fieldset id="pub-input">
             <label for="pub-url">Public video URL</label>
             <input id="pub-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off">
-            <label id="pub-drop">Drop an MP4 here or browse
-              <input id="pub-file" type="file" accept=".mp4,video/mp4">
+            <label id="pub-drop">Drop an MP4 here or <span>Browse files</span>
+              <input id="pub-file" aria-label="Choose an MP4 file" type="file" accept=".mp4,video/mp4">
             </label>
             <video id="pub-preview" controls muted hidden preload="metadata"></video>
-            <p id="pub-info">Use either input or both. The MP4 takes priority.</p>
-            <label class="pub-check"><input id="pub-ai" type="checkbox"> Check AI &amp; authenticity first</label>
+            <p id="pub-info" role="status">Use either input or both. The MP4 takes priority.</p>
+            <div class="pub-check"><label><input id="pub-ai" type="checkbox"> Check AI &amp; authenticity first</label><button data-help="authenticity"></button></div>
             <input id="pub-context" maxlength="180" hidden placeholder="Claimed event, place or date (optional)" aria-label="Claimed event">
-            <p>Google Lens receives selected frames. Google Search may receive public titles and your optional context. Only use public material.</p>
+            <p>Use <strong>public material only</strong>. Google Lens receives frames. Google Search may receive titles and optional context.</p>
           </fieldset>
           <div class="pub-actions">
             <button type="submit" id="pub-start" class="primary">Start search</button>
@@ -67,15 +68,17 @@
           </div>
         </form>
         <div>
-          <article class="card"><h2>Search progress</h2><p id="pub-status" role="status">Ready for a manual search.</p><progress id="pub-progress" hidden></progress></article>
+          <article class="card"><h2>Search progress</h2><p id="pub-status" role="status">Ready for a manual search.</p><progress id="pub-progress" aria-label="Search progress" hidden></progress></article>
           <article class="card" id="pub-review" hidden></article>
           <article class="card" id="pub-result"><h2>Earliest known publication</h2><p>Matching footage and dated sources will appear here.</p></article>
         </div>
       </div>
     </section>
     <section class="view" id="view-about">
-      <header class="page-head"><div><h1>About Viral Scanner</h1><p>X Telegram · Desktop 0.10.0</p></div></header>
+      <header class="page-head"><div><h1>About Viral Scanner</h1><p>Viral Scanner X Telegram · Desktop 0.10.0</p></div></header>
       <article class="card"><h2>Release notes</h2>
+        <h3>Local preview · Help and folder access</h3><p>Open the information icons for guidance on results, settings and diagnostics. Intake now separates collection from delivery and shows which steps can publish. Open saved paths in <strong>File Explorer</strong>. The video menu identifies immediate actions.</p>
+        <h3>Local preview · Desktop refinement</h3><p>Compare publication times, views, hourly rates and scores in list or grid view. Score emphasis follows the column. Use arrow keys on a focused video, Space to select, Enter for details and Shift + F10 for actions. On a metric heading, use Alt + Left or Right to move it and Shift + Left or Right to resize it.</p><p>The grid fits four columns on wider desktops. Original Published has an English file picker label. Loading saved results is indicated, and Intake identifies the X delivery action. Navy and Slate use smaller type, more space between results and quieter translation text. Compact rows remain available in Settings. Forms and dialogs now share the same controls and focus styling.</p>
         <h3>0.10.0 · Security update · 30 December 2026</h3><p>Updated the IP address parser used by the network client. Existing accounts, settings and results are unchanged.</p>
         <h3>0.10.0 · Original Published</h3><p>Search public footage by link or MP4 with Google Lens. Compare dated matches and optionally review AI, staging and context leads. Manual only, without Qwen or export.</p>
         <h3>0.9.0 · + VK for iPhone</h3><p>Collect X post IDs from your private Telegram channel. Start the shared X queue separately to deliver videos. No browser sync or bot token on this PC.</p>
@@ -83,42 +86,60 @@
         <h3>0.7.1 · Folders and keywords</h3><p>Reverse results can share a VideOps destination. Check the destination before starting a search. Edit your local keywords from Filters or Settings. Notifications now close automatically and have a dismiss button.</p><h3>0.7.0 · Popularity in the latest scan</h3><p>Dashboard starts with the fastest growing posts from the latest scan. Current includes retained results. Archive separates earlier runs. Details still shows the channel comparison.</p><h3>0.6.0 &middot; Folders, sorting and history</h3><p>Change local and intake folders in Intake. See where a reverse match will be saved before starting a search. Add export destinations without changing the original apps.</p><p>Click a heading to reverse its order. Drag metric headings to reorder, or pull their edges to resize. Select videos for a download queue. Settings includes density, colour, private channel selection, local keyword filters and destination preferences. Archive keeps previous scans for 30 days from this release onwards.</p><h3>0.5.0 · Video actions and visual review</h3><p>Right-click a video for details, its original post, MP4 download, Save as, VideOps delivery, reverse search or English translation. Mark videos as relevant or not relevant and find them under Filters. Use Shift + F10 from the keyboard. Intake now shows the Reverse group connection and search progress.</p><p>Filters and scan options stay above the table header. The X TEST image model now reviews Telegram and X thumbnails. Cached English captions are reused across installations. The source list includes 30 additional accounts with verified video links in the earlier review.</p><h3>0.4.0 · Combined scan</h3><p>Choose Telegram, X or both. X checks each public media timeline over the last 24 hours. Filter the list by source or topic without another scan. X scores use post views, once per post. Matching media IDs collapse repeated clips.</p><h3>0.3.0 · Connected workspace</h3><p>Uses your existing Telegram session. Shows saved public results until the first scan here. Adds English captions, compact video rows, intake controls and VideOps destinations.</p>
         <h3>0.2.0 · Telegram scans</h3><p>24 or 48 hours of native videos, album captions, thumbnails, channel progress and relative scores.</p>
         <h3>0.1.0 · Source management</h3><p>Separate source lists and settings. Archive browsing is not available yet.</p></article>
-      <article class="card"><h2>Reading your results</h2><p>Views/h uses the change between readings at least one minute apart. An asterisk marks an estimate from average views since publication. Score ranks that rate against all measured or estimated posts in this scan before filters. X reports post views. Details shows the separate channel score. A dash means no current rate.</p><p>Refresh reads local data. Start scan contacts only the selected sources. The news filter reviews thumbnails locally and reuses matching labels. Unreviewed videos stay visible.</p></article>
+      <article class="card"><h2>Reading your results</h2><p><strong>Views/h</strong> uses the change between readings at least one minute apart. An asterisk marks an estimate from average views since publication. <strong>Score</strong> ranks that rate against all measured or estimated posts in this scan before filters. X reports post views. Details shows the separate channel score. A dash means no current rate.</p><p><strong>Refresh</strong> reads local data. <strong>Start scan</strong> contacts only the selected sources. The news filter reviews thumbnails locally and reuses matching labels. Unreviewed videos stay visible.</p></article>
     </section>
     <section class="view" id="view-settings">
-      <header class="page-head"><div><h1>Settings</h1><p>Sources and preferences for this installation</p></div><button class="primary" id="save-settings" disabled>Save changes</button></header>
-      <article class="card">
-        <div class="split"><div><h2>Keywords</h2><p id="keyword-count"></p></div><button id="manage-keywords" class="secondary">Edit keywords</button></div>
-      </article><article class="card"><h2>Workspace</h2>
-<div class="split"><label>Colour <select id="theme"><option value="navy">Navy</option><option value="slate">Slate</option></select></label><label><input id="dense" type="checkbox"> Compact rows</label><label>Default destination <select id="default-output"></select></label></div>
-<div class="split"><span>Table columns</span><button class="secondary" id="reset-columns">Reset layout</button></div>
-</article><article class="card"><h2>Telegram, X and translation</h2><p id="auth-status">Checking the existing session…</p>
-        <div class="split"><label><input id="auto-translate" type="checkbox"> Translate public captions after scanning</label>
-        <button id="translate" class="secondary">Translate current results</button></div>
-        <p>Google Translate receives public captions only. English translations are cached locally. Private captions stay on this computer.</p>
+      <header class="page-head"><div><h1>Settings</h1><p>Use <strong>Save changes</strong> to keep your layout, preferences and source lists.</p></div><button class="primary" id="save-settings" disabled>Save changes</button></header>
+      <article class="card flow"><h2>Workspace</h2>
+        <div class="split"><div><h3>Appearance</h3><p>Choose your colours and how many results fit on screen.</p></div>
+          <div class="preferences"><label>Colour <select id="theme"><option value="navy">Navy</option><option value="slate">Slate</option></select></label><label><input id="dense" type="checkbox"> Compact rows</label></div></div>
+        <div class="split"><div><h3>Default destination <button data-help="destination"></button></h3><p>Preselect a folder in the download dialog.</p></div><select id="default-output" aria-label="Default destination"></select></div>
+        <div class="split"><div><h3>Table columns <button data-help="columns"></button></h3><p>Restore the original column order and widths.</p></div><button class="secondary" id="reset-columns">Reset layout</button></div>
       </article>
-      <article class="card"><div class="split"><div><strong>Thumbnail review</strong><p id="review-count"></p></div><button id="review" class="secondary">Review missing thumbnails</button></div><p>Uses the X TEST model locally. Missing images and uncertain labels remain visible. Toggle the filter in Dashboard to see all results.</p></article>
-      <article class="card"><div class="split"><div><strong>Private Telegram channels</strong><p>Choose channels you already belong to. Only selected channel IDs are saved.</p></div><button id="private-list" class="secondary">Choose channels</button></div></article>
-      <div id="sources"></div>
+      <article class="card flow"><h2>Captions and filters</h2>
+        <div class="split"><div><h3>Keywords <button data-help="keywords"></button></h3><p id="keyword-count"></p></div><button id="manage-keywords" class="secondary">Edit keywords</button></div>
+        <div class="split"><div><h3>English translations <button data-help="translation"></button></h3>
+          <p><strong>Google Translate</strong> receives public captions only. Private captions stay on this computer.</p>
+          <label><input id="auto-translate" type="checkbox"> Translate public captions after scanning</label></div><button id="translate" class="secondary">Translate current results</button></div>
+        <div class="split"><div><h3>Thumbnail review <button data-help="review"></button></h3><p>Check missing labels locally for the <strong>Hide studio &amp; interviews</strong> filter.</p><p id="review-count"></p></div><button id="review" class="secondary">Review missing thumbnails</button></div>
+      </article>
+      <article class="card flow"><h2>Sources <button data-help="sources"></button></h2>
+        <div class="split"><div><h3>Private Telegram channels</h3><p id="auth-status">Checking the existing session…</p><p>Choose from your memberships. Only selected channel IDs are saved.</p></div><button id="private-list" class="secondary">Choose channels</button></div>
+        <div id="sources"></div>
+      </article>
     </section>
     <section class="view" id="view-intake">
-      <header class="page-head"><div><h1>Intake &amp; delivery</h1><p>Shared with Viral Scanner Telegram</p></div></header>
-      <article class="card"><div class="split"><h2>Receivers</h2><button id="manage-paths" class="secondary">Manage folders</button></div>
-        <div class="split"><div><strong>Telegram intake</strong><p id="telegram-state">Not started here</p></div><button class="secondary" id="telegram-start">Start intake</button></div>
-        <div class="split"><div><strong>Local inbox</strong><p id="local-state">Not started here</p></div><button class="secondary" id="local-start">Start inbox</button></div>
-        <div class="split"><div id="mobile-setup"><strong>+ VK · iPhone via Telegram</strong>
-          <p>Paste the link to your private channel post <b>+VK START</b>. Never paste a bot token.</p>
-          <input id="mobile-link" aria-label="Private channel start message link" placeholder="https://t.me/c/…/…" autocomplete="off" spellcheck="false" maxlength="64">
-          <p id="mobile-chat"></p><p id="mobile-state" role="status">Collect only · stop Telegram intake first</p>
-        </div><button class="secondary" id="mobile-start">Start + VK</button></div>
-        <div class="split"><div><strong>X queue · Brave and + VK → YouTube + Telegram</strong><p id="brave-state">Separate delivery step · may trigger publication</p></div><button class="secondary" id="brave-start">Start intake</button></div>
-        <p id="inbox-path"></p><p>Start only one receiver for each source. Keep Viral Scanner Telegram closed while using the local inbox here. Telegram scans and Telegram intake share the session.</p>
+      <header class="page-head"><div><h1>Intake &amp; delivery</h1><p>Start only the steps you need. Stop active receivers here before closing <strong>Viral Scanner</strong>.</p></div><button id="manage-paths" class="secondary">Manage folders</button></header>
+      <article class="card flow">
+        <h2>Telegram videos</h2>
+        <div class="split"><div><h3>Telegram intake <button data-help="telegram"></button></h3>
+          <p>Copies group videos into the inbox. <strong>Reverse</strong> may send media to <strong>Google Lens</strong> and <strong>Qwen</strong>.</p>
+          <p id="group-config"></p><p class="state" id="telegram-state" role="status">Stopped</p></div><button class="secondary" id="telegram-start">Start intake</button></div>
+        <div class="split"><div><h3>Local inbox <button data-help="inbox"></button></h3>
+          <p>Sends videos to <strong>VideOps</strong> by job number. Starting can move and deliver <strong>existing files</strong>.</p>
+          <p id="inbox-path"></p><p class="state" id="local-state" role="status">Stopped</p></div><button class="secondary" id="local-start">Start inbox</button></div>
       </article>
-      <article class="card"><h2>Reverse video search</h2><p id="direct-path"></p><p id="reverse-config"></p><p>Start Telegram intake to receive clips in the configured Reverse group. The shared receiver uses Video Source Finder, Google Lens and Qwen. Videos sent to the Publish group follow the direct route.</p><div class="split"><span id="reverse-state">No search started here</span><button class="secondary" id="pick-reverse">Choose a video</button></div></article>
-      <article class="card"><div class="split"><h2>Folders</h2><button class="primary" id="edit-folders">Manage folders</button></div><p>Telegram Publish and Reverse both stage files in the local inbox. The local receiver sends each Telegram job to its numbered destination. Direct reverse searches save only a better match.</p><dl id="routes"></dl></article>
+      <article class="card flow">
+        <h2>X videos</h2>
+        <div class="split"><div id="mobile-setup"><h3>+ VK for iPhone <button data-help="mobile"></button></h3>
+          <p>Queues shared X links. Stop <strong>Telegram intake</strong> first. Active delivery can publish immediately.</p>
+          <label for="mobile-link">Private message link for <strong>+VK START</strong> · Never paste a bot token</label>
+          <input id="mobile-link" placeholder="https://t.me/c/…/…" autocomplete="off" spellcheck="false" maxlength="64">
+          <p id="mobile-chat"></p><p class="state" id="mobile-state" role="status">Stopped</p>
+        </div><button class="secondary" id="mobile-start">Start + VK</button></div>
+        <div class="split"><div><h3>X queue delivery <button data-help="delivery"></button></h3>
+          <p>Sends <strong>all pending and new</strong> Brave and + VK videos to route 3. This can publish to <strong>YouTube and Telegram</strong>.</p>
+          <p id="queue-path"></p><p class="state" id="brave-state" role="status">Stopped</p></div><button class="secondary" id="brave-start">Start delivery</button></div>
+      </article>
+      <article class="card flow"><h2>Reverse video search <button data-help="reverse"></button></h2>
+        <div class="split"><div><p>Choose a saved video to find a <strong>better copy</strong> with <strong>Video Source Finder</strong>. You confirm the search before it starts.</p>
+        <p id="direct-path"></p><p id="reverse-config"></p><p class="state" id="reverse-state" role="status">No search started here</p></div>
+        <button class="secondary" id="pick-reverse">Choose a video</button></div></article>
+      <article class="card"><div class="split"><h2>Folders <button data-help="folders"></button></h2><button class="secondary" id="edit-folders">Manage folders</button></div>
+        <p>Click a saved path to open it in <strong>File Explorer</strong>. Opening a folder does not start delivery.</p><dl id="routes"></dl></article>
     </section>
       <template id="editor">
-        <details class="card"><summary></summary>
+        <details class="source-editor"><summary></summary>
           <form><input type="search" placeholder="Filter accounts" aria-label="Filter accounts">
           <input name="handle" placeholder="@username" required aria-label="New username"><button class="secondary">Add</button></form>
           <ul></ul>
@@ -130,15 +151,16 @@
 <script src="ui/icons.js"></script>
 <section id="results" hidden>
   <div class="tools">
-    <div class="switcher" aria-label="Filter results by platform">
+    <div class="switcher" role="group" aria-label="Filter results by platform">
       <button data-show="All" aria-pressed="true">All videos <b id="count"></b></button>
       <button data-show="Telegram" aria-pressed="false">Telegram <b id="only-tg"></b></button>
       <button data-show="X" aria-pressed="false">X <b id="only-x"></b></button>
     </div>
-    <div class="space"></div>
+    <label id="grid-selection" hidden><input type="checkbox" id="select-grid" aria-label="Select all filtered videos"> Select all</label>
+    <button data-help="results"></button><div class="space"></div>
     <input id="query" type="search" placeholder="Search videos" aria-label="Search videos">
     <details id="topics"><summary><span data-ui-icon="sliders"></span><span id="topic-label">Filters</span></summary>
-      <div class="choices"><div class="keyword-head"><strong>My keywords</strong><button id="edit-keywords" class="secondary">Edit keywords</button></div><div id="my-options"></div><label><input id="duplicates"  type="checkbox" checked> Hide duplicate X videos</label>
+      <div class="choices"><div class="keyword-head"><strong>My keywords <button data-help="filters"></button></strong><button id="edit-keywords" class="secondary">Edit keywords</button></div><div id="my-options"></div><label><input id="duplicates"  type="checkbox" checked> Hide duplicate X videos</label>
         <select id="feedback" aria-label="Video feedback"><option value="">All feedback</option><option value="relevant">Relevant</option><option value="irrelevant">Not relevant</option><option value="unmarked">Unmarked</option></select>
         <label><input id="filter"  type="checkbox" checked> Hide studio &amp; interviews</label>
         <button class="secondary" id="clear-topics">Clear topics</button><div id="topic-list"></div>
@@ -151,7 +173,7 @@
       <details id="scope">
         <summary title="Choose platforms and time range" aria-label="Choose platforms and time range"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 6 5 5 5-5"/></svg></summary>
         <div class="choices">
-          <strong>Scan sources</strong>
+          <strong>Scan sources <button data-help="scan"></button></strong>
           <button data-scan="Telegram" aria-pressed="true">Telegram <b id="tg-count"></b><span data-ui-icon="check"></span></button>
           <button data-scan="X" aria-pressed="true">X <b id="x-count"></b><span data-ui-icon="check"></span></button>
           <label for="hours">Time range</label>
@@ -161,18 +183,18 @@
       </details>
     </div>
   </div>
-  <div id="queue" hidden><span id="queue-count"></span><button id="queue-clear" class="secondary">Clear</button><button class="primary" id="queue-save">Download selected</button></div>
+  <div id="queue" hidden><span id="queue-count" role="status"></span><button id="queue-clear" class="secondary">Clear</button><button class="primary" id="queue-save">Download selected</button></div>
 <div class="table-card"><table aria-label="Video results"><thead><tr><th><input type="checkbox" id="select-page" aria-label="Select all filtered videos"> Video</th><th>Published</th><th>Views</th><th>Views/h</th><th title="* Estimated from average views per hour">Score</th><th>Download</th></tr></thead><tbody id="rows"></tbody></table></div>
-  <p id="empty"></p>
+  <p id="empty" role="status"></p>
 </section>
-<dialog id="private-picker"><form method="dialog"><h2>Private Telegram channels</h2><div class="body-scroll" id="private-options"></div><div class="head-actions"><button value="cancel" class="secondary">Cancel</button><button value="add" class="primary">Add selected</button></div></form></dialog>
-<dialog id="keyword-editor"><form method="dialog"><h2>Edit keywords</h2><p>One word or phrase per line. Use any language. Select saved keywords in Filters to match original or English captions. A match with any selected keyword or topic is enough.</p><textarea id="custom-topics" aria-label="Keywords" placeholder="One phrase per line" rows="9"></textarea><p id="keyword-error" role="alert"></p><div class="head-actions"><button value="cancel" class="secondary">Cancel</button><button type="button" class="primary" id="save-keywords">Save keywords</button></div></form></dialog>
-<dialog id="folders"><form method="dialog"><div class="split"><h2>Manage folders</h2><button class="secondary" value="cancel">Cancel</button></div><p>Use a dedicated inbox. Starting intake processes all videos there and can move them after delivery. Existing files are never moved by changing these settings.</p><p id="shared-route"></p><div id="folder-list" class="body-scroll"></div><p id="folder-error" role="alert"></p><div class="head-actions"><button class="secondary" type="button" id="add-output">Add destination</button><button type="button" class="primary" id="save-paths">Save folders</button></div></form></dialog>
-<div id="video-actions"  role="menu" aria-label="Video actions" hidden></div>
-<dialog id="detail-view"><form method="dialog"><div class="split"><h2>Video details</h2><button class="secondary">Close</button></div><div class="body-scroll"><p dir="auto" id="full-title"></p><p id="full-english"></p><dl id="detail-fields"></dl></div><a id="details-link" target="_blank" rel="noopener noreferrer">Open original</a></form></dialog>
-<dialog id="picker"><form method="dialog"><div class="split"><h2>Choose a video</h2><button class="secondary">Close</button></div><input type="search" id="pick-query" aria-label="Search videos" placeholder="Search captions or channels"><div class="body-scroll" id="pick-list"></div></form></dialog>
-<dialog id="reverse-confirm" ><form method="dialog"><h2>Reverse video search</h2><p id="reverse-title"></p><strong id="reverse-folder"></strong><p>Video Source Finder downloads this clip and sends frames to Google Lens and the video to Qwen. A verified better version is saved in the folder above. Saving to a watched folder can start downstream processing.</p><div class="head-actions"><button value="cancel" formnovalidate class="secondary">Cancel</button><button value="search" class="primary">Start search</button></div></form></dialog>
-<dialog id="reverse-results"><form method="dialog"><h2>Reverse video search</h2><p id="reverse-status"></p><p id="reverse-output"></p><ul id="matches"></ul><button class="secondary">Close</button></form></dialog>
-<dialog id="save-video"><form method="dialog"><h2 id="save-title">Download video</h2><p id="selected-title"></p><label id="name-field" hidden>File name<input id="filename" maxlength="120" autocomplete="off"></label><label>Destination<select id="destination"></select></label><p id="destination-note"></p><div class="head-actions"><button value="cancel" formnovalidate class="secondary">Cancel</button><button id="confirm-save" value="save" class="primary">Download video</button></div></form></dialog>
+<dialog id="private-picker"><form method="dialog"><h2>Private Telegram channels</h2><p>Select the channels to add, then use <strong>Save changes</strong> in Settings.</p><div class="body-scroll" id="private-options"></div><div class="head-actions"><button value="cancel" class="secondary">Cancel</button><button value="add" class="primary">Add selected</button></div></form></dialog>
+<dialog id="keyword-editor"><form method="dialog"><h2>Edit keywords</h2><p>Enter <strong>one phrase per line</strong> in any language. After saving, choose your keywords in <strong>Filters</strong>.</p><textarea id="custom-topics" aria-label="Keywords" placeholder="One phrase per line" rows="9"></textarea><p id="keyword-error" role="alert"></p><div class="head-actions"><button value="cancel" class="secondary">Cancel</button><button type="button" class="primary" id="save-keywords">Save keywords</button></div></form></dialog>
+<dialog id="folders"><form method="dialog"><div class="split"><h2>Manage folders</h2><button class="secondary" value="cancel">Cancel</button></div><p>Use a <strong>dedicated inbox</strong>. Starting the inbox can process and move existing videos. Saving paths alone does not move files.</p><p id="shared-route"></p><div id="folder-list" class="body-scroll"></div><p id="folder-error" role="alert"></p><div class="head-actions"><button class="secondary" type="button" id="add-output">Add destination</button><button type="button" class="primary" id="save-paths">Save folders</button></div></form></dialog>
+<div id="video-actions" role="menu" aria-label="Video actions" hidden></div>
+<dialog id="detail-view"><form method="dialog"><div class="split"><h2>Video details <button data-help="actions"></button></h2><button class="secondary">Close</button></div><div class="body-scroll"><p dir="auto" id="full-title"></p><p id="full-english"></p><dl id="detail-fields"></dl></div><a id="details-link" target="_blank" rel="noopener noreferrer">Open original</a></form></dialog>
+<dialog id="picker"><form method="dialog"><div class="split"><h2>Choose a video for reverse search</h2><button class="secondary">Close</button></div><input type="search" id="pick-query" aria-label="Search videos" placeholder="Search captions or channels"><div class="body-scroll" id="pick-list"></div></form></dialog>
+<dialog id="reverse-confirm" ><form method="dialog"><h2>Reverse video search</h2><p id="reverse-title" dir="auto"></p><p id="reverse-folder"></p><p><strong>Video Source Finder</strong> downloads this clip and sends frames to <strong>Google Lens</strong> and the video to <strong>Qwen</strong>. Only a verified better copy is saved. A watched folder can trigger processing.</p><div class="head-actions"><button value="cancel" formnovalidate class="secondary">Cancel</button><button value="search" class="primary">Start search</button></div></form></dialog>
+<dialog id="reverse-results"><form method="dialog"><h2>Reverse video search</h2><p id="reverse-status" role="status"></p><p id="reverse-output"></p><ul id="matches"></ul><button class="secondary">Close</button></form></dialog>
+<dialog id="save-video"><form method="dialog"><h2 id="save-title">Download video</h2><p id="selected-title" dir="auto"></p><label id="name-field" hidden>File name<input id="filename" maxlength="120" autocomplete="off"></label><label>Destination<select id="destination"></select></label><p id="destination-note"></p><div class="head-actions"><button value="cancel" formnovalidate class="secondary">Cancel</button><button id="confirm-save" value="save" class="primary">Download video</button></div></form></dialog>
 <script src="ui/topics.js"></script>
 <script src="app.js"></script><script src="published.js"></script></body></html>
